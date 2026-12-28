@@ -63,9 +63,9 @@ label{display:block;font-weight:700;margin-top:14px}label span{color:var(--red);
 .note{font-size:14px;color:var(--sub)}.demo{background:#fff6cf;border-radius:8px;padding:10px 12px;font-size:15px}
 pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:12px;font:inherit;font-size:15px;overflow-wrap:anywhere}
 @media(max-width:560px){.grid:not(.rods){grid-template-columns:1fr 1fr}.grid:not(.rods) .p{padding:9px}.grid:not(.rods) .pic{height:120px}.p b{font-size:16px}.grid:not(.rods) .pr{flex-direction:column;align-items:flex-start;gap:4px}dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:14px 14px 0 0}.df [data-add]{width:100%}}
-header .due{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:6px;background:var(--ayu);color:var(--ink);font-weight:700}
+.due{background:var(--ayu);color:var(--ink);padding:14px 0;text-align:center;font-size:clamp(26px,7.4vw,40px);font-weight:900;line-height:1.25}
 </style></head><body>
-<header><div class="wrap"><h1>DAIWA 鮎 2027 採購意願登記</h1><p>點選商品，挑好尺寸或規格與數量，最後留下姓名電話。這是意願調查，送出後還不算下單。</p><p class="due">截止日期：2027/01/31</p></div></header>
+<header><div class="wrap"><h1>DAIWA 鮎 2027 採購意願登記</h1><p>點選商品，挑好尺寸或規格與數量，最後留下姓名電話。這是意願調查，送出後還不算下單。</p></div></header><div class="due" id="due">截止日期：2027/01/31</div>
 <div class="bar"><div class="wrap"><input id="q" type="search" placeholder="搜尋品名、型號，例如 DV-3027、背心" aria-label="搜尋商品"><nav id="nav" aria-label="商品分類"></nav></div></div>
 <main class="wrap"><div id="mine"></div><div id="list"></div><p class="note">價格為型錄所列廠商建議售價（日圓、未稅），不含運費與關稅，實際價格以主辦人通知為準。</p></main>
 <div class="foot"><div class="wrap"><div id="sum" aria-live="polite"></div><button class="go" id="open">填寫資料</button></div></div>
@@ -86,6 +86,8 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');cart=unpack(s.cart);me=O
 // 商品資料.json 的 hidden：暫不開放的分類，清空或拿掉代號就會重新顯示。已送出的登記仍保留原商品
 const open_=p=>!(DATA.hidden||[]).includes(p.cat),CATS=Object.entries(DATA.cats).filter(([k])=>open_({cat:k}));
 if(!editing)cart=cart.filter(c=>open_(P[c.p]));
+// 截止：台灣時間 2027/02/01 零點起不能送出或修改。改日期時「採購意願收單.gs」的 CLOSE_AT 和上方文字也要一起改
+const CLOSE_AT=Date.parse('2027-02-01T00:00:00+08:00'),closed=()=>Date.now()>=CLOSE_AT,CLOSED_MSG='登記已在 2027/01/31 截止，不能再送出或修改。';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cart:pack(cart),me,sents,draft,editing}))}catch(e){}};
 const price=p=>{const a=p.v.map(v=>v[1]).filter(x=>x!=null);if(!a.length)return'價格未定';const l=Math.min(...a),h=Math.max(...a);return l===h?yen(l):yen(l)+' 起'};
 const qOf=i=>cart.filter(c=>c.p===i).reduce((s,c)=>s+c.q,0);
@@ -116,10 +118,11 @@ function foot(){
   const n=cart.reduce((s,c)=>s+c.q,0),t=cart.reduce((s,c)=>s+c.q*(P[c.p].v[c.v][1]||0),0),u=cart.some(c=>P[c.p].v[c.v][1]==null);
   $('#sum').innerHTML=n?`已選 <b>${n}</b> 件<br><small>合計 ${yen(t)}${u?'＋未定價商品':''}（未稅）</small>`:'還沒有選商品';
   $('#open').disabled=!n;$('#open').textContent=editing?'確認修改':'填寫資料';
+  if(closed()){$('#due').textContent='登記已截止（2027/01/31）';$('#sum').textContent='登記已截止';$('#open').disabled=true;$('#open').textContent='已截止'}
 }
 function mine(){
-  $('#mine').innerHTML=editing?`<div class="mine"><span>正在修改 <b>${esc(sents.find(x=>x.id===draft.id).me.name)}</b> 的登記。改好後請按「確認修改」。</span><button data-stop>放棄修改</button></div>`
-    :sents.map((x,i)=>`<div class="mine"><span><b>${esc(x.me.name)}</b> 的登記${x.trial?'（試填）':''}，${esc(x.time)}，共 ${x.cart.reduce((s,c)=>s+c.q,0)} 件</span><button data-edit="${i}">修改</button></div>`).join('');
+  $('#mine').innerHTML=editing&&!closed()?`<div class="mine"><span>正在修改 <b>${esc(sents.find(x=>x.id===draft.id).me.name)}</b> 的登記。改好後請按「確認修改」。</span><button data-stop>放棄修改</button></div>`
+    :sents.map((x,i)=>`<div class="mine"><span><b>${esc(x.me.name)}</b> 的登記${x.trial?'（試填）':''}，${esc(x.time)}，共 ${x.cart.reduce((s,c)=>s+c.q,0)} 件</span>${closed()?'':`<button data-edit="${i}">修改</button>`}</div>`).join('');
 }
 $('#mine').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -155,7 +158,7 @@ function drawP(){
   const spec=v?`<dl>${p.specs.map((s,i)=>v[3][i]?`<dt>${esc(s)}</dt><dd>${esc(v[3][i])}</dd>`:'').join('')}${v[2]?`<dt>JAN 碼</dt><dd>${jan(v[2])}</dd>`:''}</dl>`:'';
   $('#pd').innerHTML=`<div class="dh"><div><h3 id="pt">${esc(p.zh)}</h3><span class="ja">${ttl(p)}・型錄第 ${p.page} 頁</span></div><button class="x" data-x aria-label="關閉">×</button></div>
   <div class="db">${p.im?`<div class="big"><img src="${p.im}" alt="${esc(p.zh)}"></div>`:''}${kind(p)}${p.desc?`<div>${esc(p.desc)}</div>`:''}${picks}${spec}${charts(p)}</div>
-  <div class="df"><div><b>${v?yen(v[1]):price(p)}</b><br><span class="note">${v?'日圓、未稅':'請先選：'+p.cols.filter((_,i)=>sel[i]==null).join('、')}</span></div><div class="st"><button data-q="-1" aria-label="減少">−</button><input id="qn" inputmode="numeric" value="${qty}" aria-label="數量"><button data-q="1" aria-label="增加">＋</button></div><button class="go" data-add ${v?'':'disabled'}>加入意願</button></div>`;
+  <div class="df"><div><b>${v?yen(v[1]):price(p)}</b><br><span class="note">${v?'日圓、未稅':'請先選：'+p.cols.filter((_,i)=>sel[i]==null).join('、')}</span></div><div class="st"><button data-q="-1" aria-label="減少">−</button><input id="qn" inputmode="numeric" value="${qty}" aria-label="數量"><button data-q="1" aria-label="增加">＋</button></div><button class="go" data-add ${v&&!closed()?'':'disabled'}>${closed()?'已截止':'加入意願'}</button></div>`;
   if(det)$('#pd details').open=true;$('#pd .db').scrollTop=top;
 }
 function choose(ci,xi){
@@ -215,6 +218,8 @@ let order,busy=false;
 const newId=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
 $('#cd').addEventListener('submit',async e=>{
   e.preventDefault();if(busy)return;
+  const stop=()=>{$('#e2').textContent=CLOSED_MSG;$('#e2').scrollIntoView({block:'center'});$('#cd .df .go').disabled=true;$('#cd .df .go').textContent='已截止';foot();mine()};
+  if(closed())return stop();
   const n=me.name.trim(),t=telDigits(me.phone);
   const b1=!n,b2=!!telError(t);
   $('#e1').textContent=b1?'請填寫姓名':'';$('#e2').textContent=telError(t);
@@ -226,7 +231,7 @@ $('#cd').addEventListener('submit',async e=>{
   let sent=false;
   if(ENDPOINT){
     const b=$('#cd .df .go');b.disabled=true;b.textContent='送出中';busy=true;
-    try{const r=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(order)});if(!r.ok||!(await r.json()).ok)throw 0;sent=true}
+    try{const r=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(order)});const j=r.ok?await r.json():{};if(j.closed){busy=false;return stop()}if(!j.ok)throw 0;sent=true}
     catch(x){busy=false;b.disabled=false;b.textContent='再試一次';$('#e2').textContent='送出失敗，請檢查網路後再試一次。';return}
   }
   order.text=`【DAIWA 鮎 2027 採購意願】\n姓名：${n}\n手機：${fmtTel(t)}\n`+order.items.map((i,k)=>`${k+1}. ${i.zh}（${i.model||i.ja}）${i.pick}　×${i.qty}　${yen(i.price)}`).join('\n')+(order.note?`\n備註：${order.note}`:'');

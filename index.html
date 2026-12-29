@@ -64,8 +64,14 @@ label{display:block;font-weight:700;margin-top:14px}label span{color:var(--red);
 pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:12px;font:inherit;font-size:15px;overflow-wrap:anywhere}
 @media(max-width:560px){.grid:not(.rods){grid-template-columns:1fr 1fr}.grid:not(.rods) .p{padding:9px}.grid:not(.rods) .pic{height:120px}.p b{font-size:16px}.grid:not(.rods) .pr{flex-direction:column;align-items:flex-start;gap:4px}dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:14px 14px 0 0}.df [data-add]{width:100%}}
 .due{background:var(--ayu);color:var(--ink);padding:14px 0;text-align:center;font-size:clamp(26px,7.4vw,40px);font-weight:900;line-height:1.25}
+.tell{padding-top:14px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.tell section{background:var(--card);border:2px solid var(--river);border-radius:10px;padding:14px 16px}.tell .stop{background:#fff1ef;border-color:var(--red)}
+.tell h2{margin:0 0 6px!important;font-size:21px;line-height:1.35}.tell .stop h2,.warn b{color:var(--red)}.tell ul,.tell ol{margin:0;padding-left:1.3em}.tell li+li{margin-top:4px}
+.warn{background:#fff1ef;border:2px solid var(--red);border-radius:8px;padding:10px 12px;margin-top:16px}
 </style></head><body>
-<header><div class="wrap"><h1>DAIWA 鮎 2027 採購意願登記</h1><p>點選商品，挑好尺寸或規格與數量，最後留下姓名電話。這是意願調查，送出後還不算下單。</p></div></header><div class="due" id="due">截止日期：2027/01/31</div>
+<header><div class="wrap"><h1>DAIWA 鮎 2027 採購意願登記</h1><p>這是意願調查，送出後還不算下單。</p></div></header><div class="due" id="due">截止日期：2027/01/31</div>
+<div class="wrap tell"><section class="stop"><h2>請勿在釣藝和五豐重複訂購</h2><ul><li><b>2027 年大項新品與部品：</b>釣藝、五豐擇一訂購，不要兩邊都訂。</li><li><b>耗材、鉤子、線組：</b>請直接向五豐訂購。</li><li>商品金額與向五豐訂購相同，交貨也由五豐通知並出貨。</li></ul></section>
+<section id="how"><h2>訂購方法</h2><ol><li>點選商品，挑好尺寸或規格與數量，最後留下姓名電話。</li><li>1/31 截止日會列出人名和購買清單供確認，自己的品項都可以修改或刪除。</li><li><b>提早送單，有望在開釣時就先拿到當年新品！</b></li></ol></section></div>
 <div class="bar"><div class="wrap"><input id="q" type="search" placeholder="搜尋品名、型號，例如 DV-3027、背心" aria-label="搜尋商品"><nav id="nav" aria-label="商品分類"></nav></div></div>
 <main class="wrap"><div id="mine"></div><div id="list"></div><p class="note">價格為型錄所列廠商建議售價（日圓、未稅），不含運費與關稅，實際價格以主辦人通知為準。</p></main>
 <div class="foot"><div class="wrap"><div id="sum" aria-live="polite"></div><button class="go" id="open">填寫資料</button></div></div>
@@ -118,7 +124,7 @@ function foot(){
   const n=cart.reduce((s,c)=>s+c.q,0),t=cart.reduce((s,c)=>s+c.q*(P[c.p].v[c.v][1]||0),0),u=cart.some(c=>P[c.p].v[c.v][1]==null);
   $('#sum').innerHTML=n?`已選 <b>${n}</b> 件<br><small>合計 ${yen(t)}${u?'＋未定價商品':''}（未稅）</small>`:'還沒有選商品';
   $('#open').disabled=!n;$('#open').textContent=editing?'確認修改':'填寫資料';
-  if(closed()){$('#due').textContent='登記已截止（2027/01/31）';$('#sum').textContent='登記已截止';$('#open').disabled=true;$('#open').textContent='已截止'}
+  if(closed()){$('#how').hidden=true;$('#due').textContent='登記已截止（2027/01/31）';$('#sum').textContent='登記已截止';$('#open').disabled=true;$('#open').textContent='已截止'}
 }
 function mine(){
   $('#mine').innerHTML=editing&&!closed()?`<div class="mine"><span>正在修改 <b>${esc(sents.find(x=>x.id===draft.id).me.name)}</b> 的登記。改好後請按「確認修改」。</span><button data-stop>放棄修改</button></div>`
@@ -198,6 +204,7 @@ function drawC(){
   const old=$('#cd .db'),top=old?old.scrollTop:0;
   const rows=cart.map((c,i)=>{const p=P[c.p];return `<div class="row"><div><b>${esc(p.zh)}</b><span class="m">${esc(p.model||p.name)}</span><span class="m">${esc(pickText(c))}</span></div><div>${yen(p.v[c.v][1])}</div><div class="st"><button type="button" data-i="${i}" data-q="-1" aria-label="減少">−</button><input data-n="${i}" inputmode="numeric" value="${c.q}" aria-label="數量"><button type="button" data-i="${i}" data-q="1" aria-label="增加">＋</button></div><button type="button" class="rm" data-r="${i}">移除</button></div>`}).join('');
   $('#cd').innerHTML=`<div class="dh"><h3 id="ct">${editing?'修改登記':'確認並留下資料'}</h3><button class="x" data-x aria-label="關閉">×</button></div><form class="db" id="f" novalidate>${rows||'<p class="empty">還沒有選商品。</p>'}
+  <div class="warn"><b>送出前請確認：這些商品沒有另外向五豐訂購。</b><br>釣藝和五豐請擇一，不要重複訂購。</div>
   <label for="nm">姓名 <span>必填</span></label><input class="in" id="nm" autocomplete="name" value="${esc(me.name)}" aria-describedby="e1"><p class="err" id="e1"></p>
   <label for="ph">手機號碼 <span>必填</span></label><input class="in" id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0912-345-678" value="${esc(fmtTel(me.phone))}" aria-describedby="e2"><p class="err" id="e2"></p>
   <label for="nt">備註</label><textarea class="in" id="nt" rows="2">${esc(me.note)}</textarea></form>
@@ -238,9 +245,9 @@ $('#cd').addEventListener('submit',async e=>{
   busy=false;
   const mineNow={id:draft.id,rev:draft.rev,trial:!sent,time:new Date().toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}),cart:pack(cart),me:{...me}};
   sents=sents.filter(x=>x.id!==draft.id).concat(mineNow);cart=[];me={name:'',phone:'',note:''};draft=null;editing=false;redraw();
-  $('#cd').innerHTML=`<div class="dh"><h3 id="ct">${sent?(was?'已更新，謝謝':'已送出，謝謝'):'試填完成（尚未送出）'}</h3><button class="x" data-x aria-label="關閉">×</button></div><div class="db">${sent?'<p>我們收到你的採購意願了，以下是你填寫的內容。</p>':'<p class="demo">這是試用版，還沒有接上收單功能，內容沒有傳給任何人。</p>'}<pre>${esc(order.text)}</pre><p>想修改的話，請用這支手機、同一個瀏覽器打開這個網頁，按最上方的「修改」。</p></div><div class="df"><span></span><button class="go" data-x>完成</button></div>`;
+  $('#cd').innerHTML=`<div class="dh"><h3 id="ct">${sent?(was?'已更新，謝謝':'已送出，謝謝'):'試填完成（尚未送出）'}</h3><button class="x" data-x aria-label="關閉">×</button></div><div class="db">${sent?'<p>我們收到你的採購意願了，以下是你填寫的內容。1/31 截止日會列出人名和購買清單供確認。</p>':'<p class="demo">這是試用版，還沒有接上收單功能，內容沒有傳給任何人。</p>'}<pre>${esc(order.text)}</pre><p>想修改的話，請用這支手機、同一個瀏覽器打開這個網頁，按最上方的「修改」。</p></div><div class="df"><span></span><button class="go" data-x>完成</button></div>`;
 });
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;nav();list();scrollTo(0,$('header').offsetHeight);$('#nav [aria-pressed=true]').scrollIntoView({inline:'center',block:'nearest'})};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;nav();list();scrollTo(0,$('main').offsetTop-$('.bar').offsetHeight);$('#nav [aria-pressed=true]').scrollIntoView({inline:'center',block:'nearest'})};
 $('#list').onclick=e=>{const b=e.target.closest('[data-p]');if(b)openP(+b.dataset.p)};
 $('#q').oninput=list;nav();list();foot();mine();
 </script></body></html>

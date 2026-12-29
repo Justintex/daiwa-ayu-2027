@@ -103,9 +103,20 @@ h1,.po h1,.ja .ct h1,.cover h1{font-size:32px;text-align:left}h2{font-size:32px}
 #lang{min-height:100vh;box-sizing:border-box;justify-content:center}#lang>svg{order:9;width:calc(100% + 40px)!important;margin:32px -20px 0}
 .pick{gap:28px;margin-top:28px}.lg{width:132px;height:132px;line-height:132px;font-size:28px}
 }
-@media print{@page{size:1920px 1080px;margin:0}html{background:#fff;--k:1!important}.pg{margin:0;break-after:page}.sw{display:none}*{animation:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+button{font:inherit;cursor:pointer;border:0;color:inherit}button:focus-visible{outline:3px solid #0a7ea4;outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;height:52px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #d5dada;font-size:15px}
+.bar p{font-size:15px}#play{background:#f05a24;color:#0f0e12;height:36px;padding:0 18px;border-radius:18px;font-size:15px;font-weight:600}
+html{scroll-padding-top:53px}
+#ctl{display:none}
+.play{background:#0f0e12;overflow:hidden}.play .bar{display:none}.play .pg{display:none;margin:0;position:fixed;left:calc(50vw - 960px*var(--k));top:calc(50vh - 540px*var(--k))}.play .pg.cur{display:block}
+.play #ctl{display:flex;position:fixed;z-index:6;left:50%;bottom:20px;transform:translateX(-50%);align-items:center;gap:4px;background:#0f0e12;color:#fff;border-radius:26px;padding:4px 8px;transition:opacity .2s}
+.play.idle #ctl:not(:focus-within){opacity:0;pointer-events:none}.play.idle{cursor:none}
+#ctl button{background:none;min-width:44px;height:44px;font-size:18px;padding:0 12px}#ctl button:disabled{opacity:.35}#cnt{font-size:16px;min-width:56px;text-align:center}
+@media (max-width:899.98px){.bar{display:none}}
+@media print{.bar,#ctl{display:none!important}@page{size:1920px 1080px;margin:0}html{background:#fff;--k:1!important}.pg{margin:0;break-after:page}.sw{display:none}*{animation:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
+<div class="bar"><p>釣藝 2027 × DAIWA</p><button id="play" type="button">播放投影片</button></div>
 <div id="home"><div class="pg"><section id="lang" class="white" lang="zh-Hant-TW">
 <svg aria-label="香魚在水中的線稿" width="1920" height="460" viewBox="0 0 1920 460" class="" style="position:absolute;left:0;top:620px" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M0 34Q80 14 160 34T320 34 480 34 640 34 800 34 960 34 1120 34 1280 34 1440 34 1600 34 1760 34 1920 34V460H0Z" fill="#bfe6f2"/><g transform="translate(535 45) scale(3.6)"><g transform="translate(118 54) scale(1 1)"><path d="M-16-25C-8-38 0-46 8-50 14-40 18-30 20-20ZM58-14C60-21 68-24 73-20 71-15 69-12 67-11ZM-4 22C2 32 8 38 14 41 18 34 18 28 16 21ZM42 18C46 28 52 34 60 36 66 28 70 18 72 9ZM84-8L114-28C106-10 106 10 114 28L84 7Z" fill="rgb(255, 255, 255)" stroke="rgb(15, 14, 18)" stroke-width="0.667"></path><path d="M-100-1C-88-13-60-26-28-26 14-26 56-13 84-8V7C62 12 30 21-14 23-48 24-78 18-93 9-97 6-100 3-100-1Z" fill="rgb(255, 255, 255)" stroke="rgb(15, 14, 18)" stroke-width="0.667"></path><path d="M-99 3L-82 6M-68-20C-57-8-57 10-68 19M2-44L6-24M9-44L13-23M8 36L6 23M58 32L54 17M90-9L106-19M90 8L106 19M91 0H105" fill="none" stroke="rgb(15, 14, 18)" stroke-width="0.667"></path><path d="M-60 9C-48 4-38 8-34 14-44 19-54 17-60 9Z" fill="rgb(255, 255, 255)" stroke="rgb(15, 14, 18)" stroke-width="0.667"></path><path d="M-52-13C-47-15-44-12-45-6-46 0-52 0-53-5ZM-40-9C-37-11-35-8-36-4-37 0-41 0-41-4Z" fill="rgb(255, 207, 26)" stroke="none"></path><circle cx="-83" cy="-6" r="3.4" fill="none" stroke="rgb(15, 14, 18)" stroke-width="0.667"></circle></g></g></svg>
 <h2>2027 新北市釣藝協會</h2>
@@ -224,17 +235,27 @@ h1,.po h1,.ja .ct h1,.cover h1{font-size:32px;text-align:left}h2{font-size:32px}
 <div class="sw"><p class="sb" lang="zh-Hant-TW" role="link" tabindex="0" data-href="#zh-total">中文</p><p class="sb on" lang="ja" role="link" tabindex="0" data-href="#ja-total">日本語</p></div>
 </section>
 </div></main>
+<div id="ctl"><button id="prev" type="button" aria-label="上一面">←</button><span id="cnt"></span><button id="next" type="button" aria-label="下一面">→</button><button id="quit" type="button">結束</button></div>
 <script>
 const $=i=>document.getElementById(i),R=document.documentElement;
-function fit(){R.style.setProperty('--k',Math.min(R.clientWidth/1920,innerHeight/1080))}
+let on=false,cur=0,idle;
+const pages=()=>[...document.querySelectorAll('#home:not([hidden]) .pg,main:not([hidden]) .pg')];
+function fit(){R.style.setProperty('--k',Math.min(R.clientWidth/1920,(innerHeight-(on?0:53))/1080))}
+function near(){let c=0,b=1e9;pages().forEach((x,i)=>{const y=Math.abs(x.getBoundingClientRect().top-53);if(y<b){b=y;c=i}});return c}
+function show(i){const p=pages();cur=Math.max(0,Math.min(i,p.length-1));document.querySelectorAll('.cur').forEach(x=>x.classList.remove('cur'));p[cur].classList.add('cur');
+$('cnt').textContent=(cur+1)+' / '+p.length;$('prev').disabled=!cur;$('next').disabled=cur==p.length-1}
+function wake(){R.classList.remove('idle');clearTimeout(idle);if(on)idle=setTimeout(()=>R.classList.add('idle'),2500)}
+function start(){const c=near();on=true;R.classList.add('play');fit();show(c);wake();$('play').blur();if(R.requestFullscreen)R.requestFullscreen().catch(()=>{})}
+function stop(){if(!on)return;on=false;R.classList.remove('play','idle');clearTimeout(idle);fit();const p=pages()[cur];document.querySelectorAll('.cur').forEach(x=>x.classList.remove('cur'));p.scrollIntoView();if(document.fullscreenElement)document.exitFullscreen()}
 function go(){let h=decodeURIComponent(location.hash.slice(1)),l=h.slice(0,2);if(l!='zh'&&l!='ja')l='';
-$('home').hidden=!!l;for(const x of['zh','ja'])$(x).hidden=x!=l;R.lang=l=='ja'?'ja':'zh-Hant-TW';
-const t=l&&$(h.length>2?h:l+'-cover');scrollTo(0,0);if(t)t.closest('.pg').scrollIntoView()}
+$('home').hidden=!!l;for(const x of['zh','ja'])$(x).hidden=x!=l;R.lang=l=='ja'?'ja':'zh-Hant-TW';$('play').textContent=l=='ja'?'スライドショー':'播放投影片';$('quit').textContent=l=='ja'?'終了':'結束';
+const t=l&&$(h.length>2?h:l+'-cover');if(on)return show(t?pages().indexOf(t.closest('.pg')):0);scrollTo(0,0);if(t)t.closest('.pg').scrollIntoView()}
 function open_(e){const a=e.target.closest('[data-href]');if(!a)return;e.preventDefault();location.hash=a.dataset.href}
-addEventListener('click',open_);
+addEventListener('click',e=>{if(e.target.closest('[data-href]'))return open_(e);if(on&&!e.target.closest('#ctl')&&!e.target.closest('#play')&&$('home').hidden)show(cur+1)});
+$('play').onclick=start;$('quit').onclick=stop;$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
+addEventListener('mousemove',wake);addEventListener('fullscreenchange',()=>{fit();if(!document.fullscreenElement)stop()});
 addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.closest('[data-href]'))return open_(e);
-const d={ArrowRight:1,ArrowDown:1,PageDown:1,' ':1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1}[e.key];if(!d||innerWidth<900)return;
-const p=[...document.querySelectorAll('.pg')].filter(x=>x.offsetParent);let c=0,b=1e9;p.forEach((x,i)=>{const y=Math.abs(x.getBoundingClientRect().top);if(y<b){b=y;c=i}});
-const n=p[c+d];if(n){e.preventDefault();n.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
+const d={ArrowRight:1,ArrowDown:1,PageDown:1,' ':1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1}[e.key];if(e.key=='Escape')return stop();if(e.key==' '&&e.target.closest('button'))return;if(!d)return;if(on){e.preventDefault();return show(cur+d)}if(innerWidth<900)return;
+const p=pages(),c=near();const n=p[c+d];if(n){e.preventDefault();n.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
 addEventListener('resize',fit);addEventListener('hashchange',go);fit();go();
 </script></body></html>
